@@ -90,8 +90,10 @@ describe('Calculate aspects between two planets applying orbs...', () => {
     first.type = 'luminary'
     second.type = 'transpersonal'
 
+    // 7° apart: inside the luminary conjunction orb (10°) but outside the
+    // transpersonal one (5°)
     first.position.longitude = 30
-    second.position.longitude = 34
+    second.position.longitude = 37
 
     const aspect = astrologer.aspect(first, second, orbs)
 
