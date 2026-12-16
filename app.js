@@ -20,27 +20,23 @@ if (process.env.ENVIRONMENT !== 'test') {
 }
 
 // helmet configurations
-app.use(helmet())
-
-app.use(helmet.referrerPolicy())
-
 app.use(
-  helmet.contentSecurityPolicy({
-    directives: {
-      defaultSrc: ["'self'"]
-    }
+  helmet({
+    contentSecurityPolicy: {
+      useDefaults: false,
+      directives: {
+        defaultSrc: ["'self'"]
+      }
+    },
+    referrerPolicy: { policy: 'no-referrer' }
   })
 )
 
-app.use(
-  helmet.featurePolicy({
-    features: {
-      fullscreen: ["'self'"],
-      vibrate: ["'none'"],
-      syncXhr: ["'none'"]
-    }
-  })
-)
+// Permissions-Policy (replaces the deprecated Feature-Policy header)
+app.use((req, res, next) => {
+  res.setHeader('Permissions-Policy', 'fullscreen=(self), sync-xhr=()')
+  next()
+})
 
 app.use(express.json())
 
