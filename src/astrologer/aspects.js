@@ -1,5 +1,3 @@
-const { normalizeDegrees } = require('./utils')
-
 const ASPECTS = {
   0: 'conjunction',
   30: 'semisextile',
@@ -59,20 +57,36 @@ const DEFAULT_ORBS = {
   }
 }
 
-const calculateAspect = (first, second, orbs) => {
-  return Object.keys({ ...ASPECTS }).filter(
-    (a) => {
-      const totalOrbsForAspect = orbs[a]
-      const from = parseFloat(a) - (totalOrbsForAspect / 2)
-      const to = parseFloat(a) + (totalOrbsForAspect / 2)
+// Shortest angular distance between two longitudes, always in [0, 180].
+const angularDistance = (firstLongitude, secondLongitude) => {
+  const diff = Math.abs(firstLongitude - secondLongitude) % 360
+  return diff > 180 ? 360 - diff : diff
+}
 
-      const firstLongitude = normalizeDegrees(first.position.longitude)
-      const secondLongitude = normalizeDegrees(second.position.longitude)
-
-      const diff = Math.abs(firstLongitude - secondLongitude)
-      return diff >= from && diff <= to
-    }
+// Finds the aspect closest to exact whose orb (for either planet) covers the
+// distance between both planets. The orb is applied in full on each side of the
+// exact angle (e.g. a 10° conjunction orb covers 0° to 10°).
+const calculateAspect = (first, second, firstOrbs = {}, secondOrbs = {}) => {
+  const distance = angularDistance(
+    first.position.longitude,
+    second.position.longitude
   )
+
+  return Object.keys(ASPECTS).reduce((best, angle) => {
+    const deviation = Math.abs(distance - parseFloat(angle))
+    const existFirst = firstOrbs[angle] !== undefined && deviation <= firstOrbs[angle]
+    const existSecond = secondOrbs[angle] !== undefined && deviation <= secondOrbs[angle]
+
+    if (!existFirst && !existSecond) {
+      return best
+    }
+
+    if (best && best.deviation <= deviation) {
+      return best
+    }
+
+    return { angle, deviation, existFirst, existSecond }
+  }, undefined)
 }
 
 const aspect = (first, second, orbs) => {
@@ -80,25 +94,24 @@ const aspect = (first, second, orbs) => {
     orbs = { ...DEFAULT_ORBS }
   }
 
-  const aspectsFirst = calculateAspect(first, second, orbs[first.type])
-  const aspectsSecond = calculateAspect(first, second, orbs[second.type])
+  const found = calculateAspect(first, second, orbs[first.type], orbs[second.type])
 
-  if (aspectsFirst.length === 0 && aspectsSecond.length === 0) {
+  if (!found) {
     return undefined
   }
 
-  const direction = aspectsFirst.length === 1 && aspectsSecond.length === 1 ? 'bidirectional' : 'unidirectional'
+  const direction = found.existFirst && found.existSecond ? 'bidirectional' : 'unidirectional'
 
   return {
-    name: ASPECTS[aspectsFirst[0]],
+    name: ASPECTS[found.angle],
     direction,
     first: {
       name: first.name,
-      exist: aspectsFirst.length === 1
+      exist: found.existFirst
     },
     second: {
       name: second.name,
-      exist: aspectsSecond.length === 1
+      exist: found.existSecond
     }
   }
 }
