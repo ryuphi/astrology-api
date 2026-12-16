@@ -6,7 +6,7 @@
 
 ### Prerequisites
 
-* Nodejs >= 14 (also you can use docker)
+* Nodejs >= 22
 * python (python is used for node-gyp to compile c++ swiss ephemeris library)
 
 ### Setup
@@ -21,8 +21,6 @@
     ```
 
 2. Install dependencies
-
-    ##### without Docker
 
     ```bash
     npm install
